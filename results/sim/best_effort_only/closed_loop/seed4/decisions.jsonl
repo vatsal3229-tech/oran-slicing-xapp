@@ -1,0 +1,1 @@
+{"t": 1.0, "action": "init", "reason": "initial policy", "old_min_ratio": 0, "new_min_ratio": 0, "policies": [{"slice": "priority", "min_ratio": 0, "max_ratio": 100, "dedicated_ratio": 0}, {"slice": "best_effort", "min_ratio": 0, "max_ratio": 100, "dedicated_ratio": 0}], "trigger": {}, "sent_ok": true}

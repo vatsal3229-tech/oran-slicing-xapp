@@ -1,0 +1,18 @@
+{
+  "scenario": "priority_channel_drop",
+  "mode": "closed_loop",
+  "seed": 2,
+  "source": "simulator",
+  "fixed_min_ratio": 30,
+  "target_mbps": 0.6,
+  "cell_capacity_mbps": 1.0,
+  "cell": {
+    "n_prb": 52,
+    "capacity": 1.0,
+    "period_s": 1.0,
+    "noise": 0.05,
+    "buffer_s": 1.0,
+    "control_delay_periods": 1,
+    "kpm_noise": 0.02
+  }
+}
