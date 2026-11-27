@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from typing import Protocol
+from collections.abc import Sequence
+from typing import Callable, Protocol  # noqa: UP035 - runtime alias below must work on Python 3.8
 
 from xapp.model import KpmReport, SlicePolicy
 
+# Evaluated at runtime (not an annotation), so it must use typing.Callable:
+# collections.abc.Callable[...] is only subscriptable from Python 3.9, and the
+# RIC's python_xapp_runner image is Python 3.8.
 ReportCallback = Callable[[KpmReport], None]
 
 

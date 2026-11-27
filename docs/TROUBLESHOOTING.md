@@ -70,6 +70,16 @@ from the live testbed get added after the first real run.
 * **Fix:** the `xapp` package avoids 3.9+/3.10+ runtime features (`from __future__ import
   annotations`, no `zip(strict=)`, no `match`). CI runs the xApp tests in a `python:3.8-slim` container.
 
+### xApp crashed on import under Python 3.8 (caught by CI)
+* **Symptom:** first CI run, `xapp-py38` job: `TypeError: 'ABCMeta' object is not subscriptable`
+  at `xapp/adapters/base.py`, line 10.
+* **Cause:** `ReportCallback = Callable[[KpmReport], None]` with `collections.abc.Callable` is a
+  *runtime* expression, and `collections.abc` generics are only subscriptable from Python 3.9.
+  `from __future__ import annotations` only defers annotations, not module-level aliases.
+  Tests passed locally on 3.13, so only the 3.8 CI job caught it. The xApp container would have
+  failed at start-up.
+* **Fix:** use `typing.Callable` for that alias (with a `noqa: UP035` explaining why).
+
 ## Controller (found with the simulator)
 
 ### Raise steps too small: target reached after ~60 s
