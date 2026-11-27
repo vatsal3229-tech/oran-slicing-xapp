@@ -1,0 +1,57 @@
+name: ci
+
+# The full testbed (gNB, srsUE, Open5GS, RIC) does NOT run in CI: it needs SCTP,
+# network namespaces, root and minutes of start-up. CI covers everything that can
+# run without it: lint, unit tests, the whole xApp against a fake E2 adapter, and
+# controller replay tests against the slice-level simulator.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: unit + xApp + replay tests
+        run: pytest -v
+
+  xapp-py38:
+    # The slicing xApp runs on the oran-sc-ric python_xapp_runner image (python:3.8-slim).
+    runs-on: ubuntu-latest
+    container: python:3.8-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "pyyaml>=6.0" "pytest>=7.4"
+      - name: xapp package imports and compiles on 3.8
+        run: python -m compileall -q xapp && python -c "import xapp.loop, xapp.controller, xapp.adapters.e2msgs"
+      - name: xApp tests on 3.8
+        run: python -m pytest -q -p no:cacheprovider tests/test_xapp_loop.py tests/test_e2msgs.py
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch oran-sc-ric at the pinned commit (needed by the compose override)
+        run: |
+          git clone --filter=blob:none https://github.com/srsran/oran-sc-ric.git upstream/oran-sc-ric
+          git -C upstream/oran-sc-ric checkout 621ade26251f69a4ad079ba98bb708d8e5aeeb98
+      - name: validate RIC + slicing xApp compose files
+        run: |
+          mkdir -p runs/xapp_out
+          docker compose -f upstream/oran-sc-ric/docker-compose.yml \
+                         -f xapp/docker-compose.override.yml --profile slicing config -q
+      - name: validate core compose file
+        run: |
+          git clone --depth 1 --branch release_25_10 https://github.com/srsran/srsRAN_Project.git upstream/srsRAN_Project
+          docker compose -f configs/core/docker-compose.yml config -q
