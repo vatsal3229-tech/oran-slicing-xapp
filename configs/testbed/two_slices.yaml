@@ -1,0 +1,56 @@
+# Phase 2/3 profile: two UEs, one per slice, through the headless GNU Radio ZMQ
+# broker (srsRAN multi-UE tutorial). Set xapp.mode to "slicing" for Phase 3.
+name: two-slices
+
+paths:
+  gnb_bin: upstream/srsRAN_Project/build/apps/gnb/gnb
+  srsue_bin: upstream/srsRAN_4G/build/srsue/src/srsue
+  ric_dir: upstream/oran-sc-ric
+  ric_compose: upstream/oran-sc-ric/docker-compose.yml
+  ric_override: xapp/docker-compose.override.yml
+  core_compose: configs/core/docker-compose.yml
+  broker_script: broker/zmq_broker.py
+  runs_dir: runs
+
+gnb:
+  config: configs/gnb/gnb_zmq_slicing.yaml
+
+slices:
+  priority:    {sst: 1, sd: 1}
+  best_effort: {sst: 1, sd: 2}
+
+ues:
+  - name: ue1
+    config: configs/ue/ue1_priority.conf
+    netns: ue1
+    ip: 10.45.1.2
+    gateway: 10.45.1.1
+    slice: priority
+  - name: ue2
+    config: configs/ue/ue2_best_effort.conf
+    netns: ue2
+    ip: 10.45.1.3
+    gateway: 10.45.1.1
+    slice: best_effort
+
+broker:
+  ues: 2
+  slow_down: 4            # tutorial default; calibration measures what this host achieves
+  path_loss_db: [0, 0]    # equal channels, so throughput differences come from the scheduler
+
+xapp:
+  mode: slicing           # "example" for the upstream KPM monitor, "none" for baseline-only runs
+  example_cmd: ["./kpm_mon_xapp.py", "--kpm_report_style=4",
+                "--metrics=DRB.UEThpDl,RRU.PrbUsedDl"]
+  indication_timeout_s: 25
+  max_restarts: 2
+
+timeouts: {core: 300, ric: 180, gnb: 60, ue: 120}
+
+e2:
+  reconnect_wait_s: 60
+
+network:
+  ue_subnet: 10.45.0.0/16
+  core_ip: 10.53.1.2
+  host_ip_on_core_net: 10.53.1.1

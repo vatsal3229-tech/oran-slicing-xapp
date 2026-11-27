@@ -1,0 +1,47 @@
+# Phase 1 profile: one UE (priority slice), ZMQ straight between gNB and UE,
+# example KPM monitor xApp from oran-sc-ric.
+name: single-ue
+
+paths:
+  gnb_bin: upstream/srsRAN_Project/build/apps/gnb/gnb
+  srsue_bin: upstream/srsRAN_4G/build/srsue/src/srsue
+  ric_dir: upstream/oran-sc-ric
+  ric_compose: upstream/oran-sc-ric/docker-compose.yml
+  ric_override: xapp/docker-compose.override.yml
+  core_compose: configs/core/docker-compose.yml
+  broker_script: broker/zmq_broker.py
+  runs_dir: runs
+
+gnb:
+  config: configs/gnb/gnb_zmq_slicing.yaml
+
+slices:
+  priority:    {sst: 1, sd: 1}
+  best_effort: {sst: 1, sd: 2}
+
+ues:
+  - name: ue1
+    config: configs/ue/ue_single_priority.conf
+    netns: ue1
+    ip: 10.45.1.2        # static IP from configs/core/subscribers.csv
+    gateway: 10.45.1.1   # oran-sc-ric README: ip netns exec ue1 ping 10.45.1.1
+    slice: priority
+
+xapp:
+  mode: example
+  # oran-sc-ric README quick start (Report Style 1 = E2-node-level metrics).
+  # E2 node ID default in kpm_mon_xapp.py is gnbd_001_001_00019b_0 (gnb_id 411 = 0x19b, DU agent 0).
+  example_cmd: ["./kpm_mon_xapp.py", "--kpm_report_style=1",
+                "--metrics=DRB.UEThpDl,DRB.UEThpUl,RRU.PrbUsedDl,RRU.PrbAvailDl"]
+  indication_timeout_s: 20
+  max_restarts: 2
+
+timeouts: {core: 300, ric: 180, gnb: 60, ue: 90}
+
+e2:
+  reconnect_wait_s: 60   # oran-sc-ric README: "The RIC uses 60s time-to-wait"
+
+network:
+  ue_subnet: 10.45.0.0/16
+  core_ip: 10.53.1.2
+  host_ip_on_core_net: 10.53.1.1

@@ -1,0 +1,43 @@
+# oran-slicing-xapp: Open5GS 5G core.
+# Same service as upstream/srsRAN_Project/docker/docker-compose.yml (service
+# "5gc", built from the upstream open5gs Dockerfile, Open5GS v2.7.0), with
+# three files of ours mounted over the image's copies:
+#   open5gs-5gc.yml     -> /open5gs/open5gs-5gc.yml.in  (two slices in AMF + NSSF)
+#   add_users_sliced.py -> /open5gs/add_users.py        (per-subscriber SST/SD)
+#   subscribers.csv     -> /open5gs/subscriber_db.csv
+# Usage (testbed does this for you):
+#   docker compose -f configs/core/docker-compose.yml up -d --build
+services:
+  5gc:
+    container_name: open5gs_5gc
+    build:
+      context: ../../upstream/srsRAN_Project/docker/open5gs
+      target: open5gs
+      args:
+        OS_VERSION: "22.04"
+        OPEN5GS_VERSION: "v2.7.0"
+    env_file:
+      - open5gs.env
+    privileged: true
+    ports:
+      - "9999:9999/tcp"
+    command: 5gc -c open5gs-5gc.yml
+    volumes:
+      - ./open5gs-5gc.yml:/open5gs/open5gs-5gc.yml.in:ro
+      - ./add_users_sliced.py:/open5gs/add_users.py:ro
+      - ./subscribers.csv:/open5gs/subscriber_db.csv:ro
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.20 7777"]
+      interval: 3s
+      timeout: 1s
+      retries: 60
+    networks:
+      ran:
+        ipv4_address: 10.53.1.2
+
+networks:
+  ran:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.53.1.0/24
