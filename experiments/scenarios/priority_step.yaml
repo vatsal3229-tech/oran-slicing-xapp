@@ -1,0 +1,11 @@
+name: priority_step
+description: >
+  Best effort saturates the cell; at t=40 s priority traffic steps on (80% of
+  capacity) and at t=100 s it stops. Clean anchor for reaction-time and release measurements.
+duration_s: 140
+fixed_min_ratio: 30
+traffic:
+  priority:
+    - {kind: constant, start: 40, end: 100, rate: 0.8}
+  best_effort:
+    - {kind: constant, start: 0, end: 140, rate: 1.2}

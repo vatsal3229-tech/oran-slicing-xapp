@@ -1,0 +1,17 @@
+name: priority_channel_drop
+description: >
+  Both slices are loaded. At t=60 s the priority UE's channel gets worse (70% of
+  nominal per-PRB throughput, e.g. the UE moves away), so it needs more PRBs for
+  the same target. A fixed split tuned for the good channel cannot follow.
+  SIMULATOR ONLY: the ZMQ broker sets path loss at start-up, so the testbed runner
+  skips this scenario.
+duration_s: 150
+fixed_min_ratio: 30
+traffic:
+  priority:
+    - {kind: constant, start: 5, end: 150, rate: 1.2}
+  best_effort:
+    - {kind: constant, start: 0, end: 150, rate: 1.2}
+channel:
+  priority:
+    - {start: 60, end: 150, factor: 0.7}

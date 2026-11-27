@@ -1,0 +1,10 @@
+name: best_effort_only
+description: >
+  Only best effort has traffic. A good controller reserves nothing, so best
+  effort should get the whole cell; a fixed reservation should cost it nothing
+  either (srsRAN min ratio is not dedicated), which this scenario checks.
+duration_s: 90
+fixed_min_ratio: 30
+traffic:
+  best_effort:
+    - {kind: constant, start: 0, end: 90, rate: 1.2}

@@ -1,0 +1,11 @@
+name: both_full_load
+description: >
+  Both slices offer more than the whole cell from the start. The priority slice
+  should hold its target share; best effort gets the rest.
+duration_s: 120
+fixed_min_ratio: 30
+traffic:
+  priority:
+    - {kind: constant, start: 5, end: 120, rate: 1.2}
+  best_effort:
+    - {kind: constant, start: 0, end: 120, rate: 1.2}

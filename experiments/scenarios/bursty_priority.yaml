@@ -1,0 +1,11 @@
+name: bursty_priority
+description: >
+  Priority traffic comes in 10 s bursts (60% of capacity) on top of heavy
+  best-effort traffic. Tests reaction time at each burst and PRB release between bursts.
+duration_s: 150
+fixed_min_ratio: 30
+traffic:
+  priority:
+    - {kind: onoff, start: 10, end: 150, rate: 0.6, on_s: 10, off_s: 15}
+  best_effort:
+    - {kind: constant, start: 0, end: 150, rate: 1.2}
