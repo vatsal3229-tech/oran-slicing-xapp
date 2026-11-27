@@ -1,0 +1,26 @@
+# Upstream source trees are fetched by scripts/fetch_upstream.sh at the commits
+# pinned in VERSIONS.md. They are never committed here.
+upstream/
+
+# Testbed run folders (logs, pcaps, per-run configs). Curated results are
+# copied into results/ on purpose.
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+xapp/config/xapp.testbed.yaml
