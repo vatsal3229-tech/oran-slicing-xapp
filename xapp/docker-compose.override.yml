@@ -1,0 +1,49 @@
+# oran-slicing-xapp: override for upstream/oran-sc-ric/docker-compose.yml.
+#   docker compose -f upstream/oran-sc-ric/docker-compose.yml \
+#                  -f xapp/docker-compose.override.yml --profile slicing up -d
+# Relative paths resolve against the first file's directory (upstream/oran-sc-ric).
+#
+# Why profiles: the static RMR routing table (ric/configs/routes.rtg) sends
+# RIC_INDICATION to 10.0.2.20:4560-4562 and RIC_CONTROL_ACK/FAILURE to
+# 10.0.2.20:4560, and xAppBase hard-codes xAPP_IP = "10.0.2.20". Only one
+# container can own 10.0.2.20, so the upstream example runner ("examples") and
+# our slicing xApp ("slicing") are mutually exclusive.
+services:
+  python_xapp_runner:
+    profiles: ["examples"]
+
+  slicing_xapp:
+    profiles: ["slicing"]
+    container_name: slicing_xapp
+    hostname: slicing_xapp
+    image: slicing_xapp:dev
+    build:
+      context: ../..
+      dockerfile: xapp/Dockerfile
+      args:
+        BASE_IMAGE: python_xapp_runner:${SC_RIC_VERSION}
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+      - RMR_SEED_RT=/opt/ric/config/uta-rtg.rt
+      - RMR_SRC_ID=10.0.2.20
+      - RMR_RTG_SVC
+      - XAPP_CONFIG=${XAPP_CONFIG:-/opt/slicing/config/xapp.yaml}
+      - XAPP_OUT_DIR=/opt/slicing/out
+      - XAPP_MODE=${XAPP_MODE:-}                  # set by experiments/run_testbed.py
+      - XAPP_FIXED_MIN_RATIO=${XAPP_FIXED_MIN_RATIO:-}
+    volumes:
+      - type: bind
+        source: ./ric/configs/routes.rtg
+        target: /opt/ric/config/uta-rtg.rt
+      - type: bind
+        source: ../../xapp/config
+        target: /opt/slicing/config
+      - type: bind
+        source: ../../runs/xapp_out
+        target: /opt/slicing/out
+    networks:
+      ric_network:
+        ipv4_address: 10.0.2.20

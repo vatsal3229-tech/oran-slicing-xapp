@@ -1,0 +1,53 @@
+# Slicing xApp configuration. Every controller threshold lives here.
+
+mode: closed_loop        # closed_loop | fixed (fixed = baseline: send fixed_min_ratio once)
+fixed_min_ratio: 30
+
+slices:
+  priority:
+    sst: 1
+    sd: 1                # must match gNB cell_cfg.slicing, AMF s_nssai and the UE's [slicing]
+    target_fraction: 0.6 # target = 0.6 x calibrated cell capacity (above the 50% fair share)
+  best_effort:
+    sst: 1
+    sd: 2
+
+# gNB-CU-UE-F1AP-ID -> slice. KPM reports UEs by this ID, not by IMSI, and srsRAN's
+# KPM metrics carry no slice label. The testbed attaches ue1 (priority) before ue2
+# (best effort). Verify the IDs on the first run with kpm_mon_xapp.py --kpm_report_style=4
+# (see docs/DESIGN.md, "Open items").
+ue_slice:
+  0: priority
+  1: best_effort
+
+controller:
+  # PLACEHOLDER: replace with the value measured by experiments/calibrate.py on your host.
+  # 1.0 is only a stand-in so the config loads; do not quote it as a result.
+  cell_capacity_mbps: 1.0
+  cell_prbs: 52          # 10 MHz @ 15 kHz SCS (gnb_zmq_slicing.yaml)
+  window: 3
+  active_mbps: 0.05
+  miss_margin: 0.10
+  meet_margin: 0.15
+  starved_margin: 0.05
+  unused_margin: 0.15
+  step_up: 20
+  raise_gain: 2.0        # min ratio only adds ~half its value to the share when both slices are busy
+  aim_margin: 0.05       # raises aim a little above target, inside the dead band
+  step_down: 5
+  min_floor: 0
+  min_ceiling: 80
+  cooldown_s: 5.0        # >= window (3 reports) + actuation delay (~1 report), see DESIGN.md
+  idle_samples: 5
+  release_unused: false  # srsRAN min ratio is not dedicated: an idle reservation costs nothing
+
+e2:
+  e2_node_id: gnbd_001_001_00019b_0   # DU E2 agent (enable_du_e2: true), gnb_id 411 = 0x19b
+  kpm_ran_func_id: 2                  # defaults in kpm_mon_xapp.py / simple_rc_xapp.py /
+  rc_ran_func_id: 3                   # simple_ccc_xapp.py (oran-sc-ric 621ade2)
+  ccc_ran_func_id: 4
+  report_period_ms: 1000
+  granul_period_ms: 1000
+  actuator: ccc        # ccc = cell-level slice policy (recommended), rc = RC style 2 action 6
+  plmn: "00101"
+  nr_cell_id_hex: "00066C000"
